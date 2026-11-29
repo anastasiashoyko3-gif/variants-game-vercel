@@ -11,3 +11,5 @@
 .clubQuestionScreen>button{width:auto;align-self:center}
 .clubQuestionScreen .clubFinal{width:100%}
 .clubQuestionScreen .clubResult{text-align:center}
+
+.clubWheelUsed .clubRadialTitle{opacity:.3;filter:grayscale(1)}
