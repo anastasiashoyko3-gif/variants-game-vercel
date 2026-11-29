@@ -74,7 +74,7 @@ function renderLobby(){
 }
 function renderPunishment(){
  const p=config.punishments.find(p=>p.id===config.selected);
- root().innerHTML=`<div class="clubCentered"><h2 class="clubPunishment">${esc(p.text)}</h2><button id="clubQuestion">До питання</button><p role="alert" class="error"></p></div>`;on('clubQuestion',()=>act('question'));
+ root().innerHTML=`<div class="clubCentered"><h2 class="clubPunishment">${esc(p.title)}</h2><button id="clubQuestion">Продовжити</button><p role="alert" class="error"></p></div>`;on('clubQuestion',()=>act('question'));
 }
 async function spin(){
  if(busy)return;
@@ -84,7 +84,7 @@ async function spin(){
   const data=await request({action:'spin',gameId:game.id});game=data.game;config=JSON.parse(game.word_config_json);
   const count=pool.length*2,angle=360/count,index=pool.findIndex(p=>p.id===config.selected)*2;
   const stops=pool.flatMap((p,i)=>[`#b04fc5 ${i*angle*2}deg ${(i*2+1)*angle}deg`,`#24132e ${(i*2+1)*angle}deg ${(i*2+2)*angle}deg`]).join(',');
-  root().innerHTML=`<div class="clubWheelScreen"><div class="clubWheelWrap"><div class="clubPointer"></div><div class="clubWheel" style="background:conic-gradient(${stops})">${pool.map((p,i)=>`<div class="clubWheelLabel" style="transform:rotate(${(i*2+.5)*angle}deg)"><span>${esc(p.title)}</span></div>`).join('')}</div></div><p class="muted" role="status">Обираємо покарання…</p></div>`;
+  root().innerHTML=`<div class="clubWheelScreen"><div class="clubWheelWrap"><div class="clubPointer"></div><div class="clubWheel" style="background:conic-gradient(${stops})">${pool.map((p,i)=>`<div class="clubWheelLabel" style="transform:rotate(${(i*2+.5)*angle}deg)"><span class="clubRadialTitle">${Array.from(p.title).map((letter,j,letters)=>`<b style="font-size:${Math.max(9,23-j*12/Math.max(1,letters.length-1))}px">${letter===' '?'&nbsp;':esc(letter)}</b>`).join('')}</span></div>`).join('')}</div></div><p class="muted" role="status">Обираємо покарання…</p></div>`;
   const wheel=root().querySelector('.clubWheel');wheel.getBoundingClientRect();
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   wheel.style.transform=`rotate(${1800-(index+.5)*angle}deg)`;
