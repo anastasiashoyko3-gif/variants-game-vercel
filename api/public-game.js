@@ -13,18 +13,19 @@ export default async function handler(req,res){
   try{
     const db=getDb();
     const exact=await db`SELECT * FROM games WHERE invite_code ILIKE ${code} ORDER BY id DESC LIMIT 1`;
-    if(exact[0]) return res.status(200).json({data:exact[0]});
+    if(exact[0] && exact[0].mode!=='club') return res.status(200).json({data:exact[0]});
     const all=await db`SELECT * FROM games ORDER BY id DESC`;
-    const match = all.find(game=>normalizeInviteCode(game.invite_code) === code);
+    const match = all.find(game=>game.mode!=='club' && normalizeInviteCode(game.invite_code) === code);
     if(match) return res.status(200).json({data:match});
 
     return res.status(404).json({
       error:'Game not found',
       code,
-      visibleGames:all.length,
-      latestCodes:all.slice(0,5).map(game=>normalizeInviteCode(game.invite_code))
+      visibleGames:all.filter(g=>g.mode!=='club').length,
+      latestCodes:all.filter(g=>g.mode!=='club').slice(0,5).map(game=>normalizeInviteCode(game.invite_code))
     });
   }catch(error){
     return res.status(500).json({error:error.message || 'Server error'});
   }
 }
+

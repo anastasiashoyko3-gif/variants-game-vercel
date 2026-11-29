@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="uk">
-<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Адмінка — Варіанти</title><link rel="stylesheet" href="/css/style.css?v=dot-led-5"/></head>
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Адмінка — Варіанти</title><link rel="stylesheet" href="/css/style.css?v=dot-led-5"/><link rel="stylesheet" href="/css/club.css"/></head>
 <body>
 <main class="shell">
 <h1>Адмінка</h1>
@@ -23,6 +23,7 @@
 <select id="gameMode">
   <option value="variants">Варіанти</option>
   <option value="letters">Словесна гра</option>
+  <option value="club">Клуб дилетантів</option>
   <option value="teams">Командна гра (3 раунди)</option>
 </select>
 <div id="teamCreateFields" class="grid2 hidden"><label>Перша команда<input id="newTeam1" value="Команда 1" maxlength="80"></label><label>Друга команда<input id="newTeam2" value="Команда 2" maxlength="80"></label></div>
@@ -50,7 +51,7 @@
 </div>
 
 <h2>Збережені ігри</h2><div id="gamesList"></div>
-<h2 class="mt">Командні ігри · 3 раунди</h2><div id="teamGamesList"></div><h2 class="mt">Набори питань</h2><p class="muted">Можна зберегти питання як набір і створювати нові ігри з нього.</p><div id="setsList"></div>
+<h2 class="mt">Набори питань</h2><p class="muted">Можна зберегти питання як набір і створювати нові ігри з нього.</p><div id="setsList"></div>
 </section>
 
 <section class="card hidden" id="gameCard">
@@ -80,6 +81,7 @@
 <div id="revealPanel"></div>
 <section class="grid2"><div><h2>Гравці</h2><div id="playersList"></div></div><div><h2>Таблиця</h2><div id="scoreBoard"></div></div></section>
 </section>
+<section id="clubAdmin" class="hidden"></section>
 <section id="teamAdmin" class="hidden"><div class="actions hidden" id="editorToolbar"><button id="backToTeamGames" class="secondary">← До списку ігор</button><label id="firstTeamField">Хто починає перший раунд<select id="firstTeam"></select></label><button id="startRound">Почати гру</button><button id="toggleEditor" class="secondary hidden">Редагувати завдання всіх раундів</button></div><section class="card hidden" id="editor"><div class="actions"><h2 id="editorTitle">Завдання гри</h2><button class="secondary" id="closeTeamEditor">Закрити редагування</button></div>
 <p class="muted">Раунд 1 · По одному слову на рядок для кожної команди.</p>
 <div class="grid2"><div><label id="wordsLabel1">Команда 1</label><textarea id="words1" rows="10" placeholder="сонце&#10;кіт&#10;кава"></textarea></div>
@@ -118,5 +120,6 @@
 <p class="muted">Слова бачить лише адмін. Для гравців і глядачів створюються окремі екрани.</p></section>
 <p id="message" class="muted" role="status"></p></section>
 </main>
-<script type="module" src="/js/admin.js?v=three-hints-2"></script>
+<script type="module" src="/js/admin.js?v=club-1"></script>
 </body></html>
+

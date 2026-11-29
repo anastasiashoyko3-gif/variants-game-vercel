@@ -1,3 +1,4 @@
+import clubHandler from './_club-game.js';
 import crypto from 'crypto';
 import { runQuery } from './_db.js';
 
@@ -45,9 +46,11 @@ export default async function handler(req,res){
   if(!isValidToken(cookies[COOKIE_NAME])) return res.status(401).json({error:'Admin session required'});
 
   const body = readBody(req);
+  if(body.clubAction)return clubHandler({...req,body:{...body,action:body.clubAction}},res);
   try{
     return res.status(200).json({data:await runQuery(body)});
   }catch(error){
     return res.status(500).json({error:error.message || 'Server error'});
   }
 }
+
