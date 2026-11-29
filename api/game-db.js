@@ -13,6 +13,16 @@ export default async function handler(req,res){
   const payload=readBody(req);
   const allowed=payload.operation === 'select' ? READ_TABLES : WRITE_TABLES;
   if(!allowed.has(payload.table)) return res.status(403).json({error:'Operation is not allowed'});
-  try{return res.status(200).json({data:await runQuery(payload)})}
+  try{
+    let data=await runQuery(payload);
+    if(payload.table==='games'){
+      const isClub=g=>g?.mode==='club'||String(g?.invite_code||'').startsWith('CLUB');
+      if(Array.isArray(data))data=data.filter(g=>!isClub(g));else if(isClub(data))data=null;
+      // Always fetch mode to enforce the private host-only game boundary.
+      if(payload.columns && payload.columns!=='*')return res.status(403).json({error:'Select complete game records'});
+    }
+    return res.status(200).json({data});
+  }
   catch(error){return res.status(400).json({error:error.message || 'Database error'})}
 }
+

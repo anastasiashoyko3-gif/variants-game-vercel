@@ -1,4 +1,5 @@
-﻿import {openTeamGame, closeTeamAdmin, configureTeamAdmin} from './team-admin.js';
+import {configureClub, openClubGame, createClubGame, restartClubGame, closeClub} from './club-admin.js';
+import {openTeamGame, closeTeamAdmin, configureTeamAdmin} from './team-admin.js';
 import {
   supabase, makeCode, escapeHtml, avatarHtml, hostAvatarHtml,
   TOTAL_QUESTIONS, ANSWER_SECONDS, VOTE_SECONDS, roundNo, nowSec,
@@ -6,7 +7,7 @@ import {
 } from './supabaseClient.js';
 import { adminDb } from './adminDb.js';
 
-let currentGame=null, games=[], sets=[], questions=[], players=[], answers=[], votes=[], wordEvents=[], channel=null, loading=false;
+let currentGame=null, games=[], teamGames=[], teamLoadError='', sets=[], questions=[], players=[], answers=[], votes=[], wordEvents=[], channel=null, loading=false;
 let guardedNextUntil=0;
 let lastRenderedData='';
 
@@ -53,6 +54,7 @@ async function copyInvite(linkId, buttonId){
 
 
 configureTeamAdmin(showMenu);
+configureClub(showMenu);
 checkAdminSession();
 toggleLettersSetup();
 
@@ -61,8 +63,8 @@ function toggleLettersSetup(){
   const mode=$('gameMode').value;
   $('lettersSetup').classList.toggle('hidden',mode!=='letters');
   $('teamCreateFields').classList.toggle('hidden',mode!=='teams');
-  $('legacyCreateFields').classList.toggle('hidden',mode==='teams');
-  $('legacyAvatarField').classList.toggle('hidden',mode==='teams');
+  $('legacyCreateFields').classList.toggle('hidden',['teams','club'].includes(mode));
+  $('legacyAvatarField').classList.toggle('hidden',['teams','club'].includes(mode));
 }
 
 function defaultWordConfig(){
@@ -161,6 +163,7 @@ async function checkAdminSession(){
 
 async function showMenu(){
   closeTeamAdmin();
+  closeClub();
   currentGame=null;
   if(channel) supabase.removeChannel(channel);
   hide(loginCard);hide(gameCard);show(menuCard);hide(createPanel);
@@ -180,11 +183,14 @@ async function loadSets(){
 }
 
 function renderGames(){
-  $('gamesList').innerHTML=games.length?games.map(g=>`
+  const all=[...games.map(g=>({...g,kind:g.mode==='club'?'club':'legacy'})),...teamGames.map(g=>({...g,kind:'team'}))];
+  all.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||Number(b.id)-Number(a.id));
+  $('gamesList').innerHTML=all.length?all.map(g=>`
     <div class="gameItem">
-      <div><h3>${escapeHtml(g.title||'Гра')}</h3><p class="muted">Код: <b>${escapeHtml(g.invite_code)}</b> · ${escapeHtml(g.phase||'lobby')} · ${escapeHtml(g.status||'active')}</p></div>
-      <div class="actions"><button onclick="window.openGameById(${g.id})">Відкрити</button><button class="secondary" onclick="window.duplicateGameById(${g.id})">Дублювати</button><button class="danger" onclick="window.deleteGameById(${g.id})">Видалити</button></div>
+      <div><h3>${escapeHtml(g.title||'Гра')}</h3><p class="muted">${escapeHtml(g.kind==='team'?'Командна гра':g.mode==='club'?'Клуб дилетантів':g.mode==='letters'?'Словесна гра':'Варіанти')} · ${escapeHtml(g.status||'active')}</p></div>
+      <div class="actions">${g.kind==='team'?`<button onclick="window.openTeamById(${g.id})">Відкрити</button><button class="secondary" onclick="window.restartTeamById(${g.id})">Почати заново</button><button class="danger" onclick="window.deleteTeamById(${g.id})">Видалити</button>`:`<button onclick="window.openGameById(${g.id})">Відкрити</button>${g.kind==='club'?`<button class="secondary" onclick="window.editClubById(${g.id})">Редагувати</button><button class="secondary" onclick="window.restartClubById(${g.id})">Почати заново</button>`:''}<button class="secondary" onclick="window.duplicateGameById(${g.id})">Дублювати</button><button class="danger" onclick="window.deleteGameById(${g.id})">Видалити</button>`}</div>
     </div>`).join(''):'<p class="muted">Збережених ігор поки немає.</p>';
+  if(teamLoadError){const message=document.createElement('p');message.className='error';message.textContent=teamLoadError;$('gamesList').append(message)}
 }
 
 function renderSets(){
@@ -196,6 +202,11 @@ function renderSets(){
 }
 
 $('createGameBtn').onclick=async()=>{
+  if($('gameMode').value==='club'){
+    $('createGameBtn').disabled=true;
+    try{const game=await createClubGame($('gameTitle').value);hide(menuCard);await openClubGame(game.id)}catch(e){alert(e.message)}finally{$('createGameBtn').disabled=false}
+    return;
+  }
   if($('gameMode').value==='teams'){
     $('createGameBtn').disabled=true;
     try{
@@ -217,10 +228,11 @@ $('createGameBtn').onclick=async()=>{
   openGame(data);
 };
 
-window.openGameById=async(id)=>{const {data,error}=await adminDb.from('games').select('*').eq('id',id).single();if(error){alert(error.message);return}openGame(data)};
+window.openGameById=async(id)=>{const {data,error}=await adminDb.from('games').select('*').eq('id',id).single();if(error){alert(error.message);return}try{await openGame(data)}catch(e){alert(e.message)}};
 window.deleteGameById=async(id)=>{if(!confirm('Видалити гру?'))return;const {error}=await adminDb.from('games').delete().eq('id',id);if(error)alert(error.message);await loadGames()};
 window.duplicateGameById=async(id)=>{
   const source=games.find(g=>Number(g.id)===Number(id)); if(!source)return;
+  if(source.mode==='club'){try{await createClubGame(source.title+' копія',source.word_config_json);await loadGames()}catch(e){alert(e.message)}return;}
   const {data:qs}=await adminDb.from('questions').select('*').eq('game_id',id).order('q_order',{ascending:true});
   const mode=source.mode||'variants';
   const {data:newGame,error}=await adminDb.from('games').insert({invite_code:makeCode(),title:(source.title||'Гра')+' копія',game_password:source.game_password||'game123',host_avatar:source.host_avatar||'👑',mode,word_config_json:source.word_config_json||'{}',status:'active',phase:mode==='letters'?'word_lobby':'lobby',current_q:0,scoreboard_visible:0,created_at:new Date().toISOString()}).select().single();
@@ -244,7 +256,15 @@ async function insertQuestions(gameId,source){
 
 async function duplicateCurrentGame(){if(!currentGame)return;await window.duplicateGameById(currentGame.id);alert('Гру продубльовано')}
 
+window.editClubById=async id=>{
+ try{await openClubGame(id,true);currentGame=null;if(channel)supabase.removeChannel(channel);hide(loginCard);hide(menuCard);hide(gameCard);}catch(e){alert(e.message)}
+};
+window.restartClubById=async id=>{
+ if(!confirm('Почати заново? Гравці, відповіді та бали очистяться. Питання й покарання залишаться.'))return;
+ try{await restartClubGame(id);await loadGames()}catch(e){alert(e.message)}
+};
 async function openGame(game){
+  if(game.mode==='club'){currentGame=null;if(channel)supabase.removeChannel(channel);hide(loginCard);hide(menuCard);hide(gameCard);await openClubGame(game.id);return;}
   currentGame=game; lastRenderedData=''; localStorage.setItem('current_game_id',game.id);
   hide(loginCard);hide(menuCard);show(gameCard);
   $('gameName').textContent=game.title;
@@ -978,41 +998,29 @@ function renderFinishedAdminScreen(){
 
 
 async function loadTeamGames(){
- const el=$('teamGamesList');if(!el)return;
  try{
   const res=await fetch('/api/team-game-admin',{credentials:'same-origin'});
-  if(!res.ok)throw Error('Не вдалося завантажити командні ігри');
-  const data=await res.json();
-  el.replaceChildren();
-  if(!data.games?.length){el.textContent='Командних ігор поки немає';return}
-  for(const g of data.games){
-   const item=document.createElement('div');item.className='gameItem';
-   const info=document.createElement('div'),title=document.createElement('h3'),status=document.createElement('p');
-   title.textContent=g.title;status.className='muted';status.textContent='Командна гра · '+g.status;
-   info.append(title,status);
-   const actions=document.createElement('div');actions.className='actions';
-   const open=document.createElement('button');open.textContent='Відкрити';open.onclick=()=>openInlineTeamGame(g.id).catch(e=>alert(e.message));
-   const restart=document.createElement('button');restart.className='secondary';restart.textContent='Почати заново';restart.onclick=async()=>{
-    if(!confirm('Скинути всі бали та проходження гри «'+g.title+'»? Завдання залишаться.'))return;
-    try{
-     const result=await fetch('/api/team-game-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'restart',gameId:g.id})});
-     if(!result.ok)throw Error((await result.json()).error||'Помилка');
-     await loadTeamGames();
-    }catch(e){alert(e.message)}
-   };
-   const del=document.createElement('button');del.className='danger';del.textContent='Видалити';del.onclick=async()=>{
-    if(!confirm('Назавжди видалити «'+g.title+'»?'))return;
-    const result=await fetch('/api/team-game-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',gameId:g.id})});
-    if(!result.ok)return alert((await result.json()).error||'Помилка');
-    await loadTeamGames();
-   };
-   actions.append(open,restart,del);item.append(info,actions);el.append(item);
-  }
- }catch(e){el.textContent=e.message}
+  if(!res.ok)throw Error('Не вдалося завантажити командні ігри. Натисни «Оновити».');
+  const data=await res.json();teamGames=data.games||[];teamLoadError='';
+ }catch(e){teamLoadError=e.message}
+ renderGames();
 }
+window.openTeamById=id=>openInlineTeamGame(id).catch(e=>alert(e.message));
+async function teamMenuAction(action,id){
+ const g=teamGames.find(g=>Number(g.id)===Number(id));
+ if(!confirm(action==='delete'?'Назавжди видалити «'+g.title+'»?':'Скинути бали та проходження «'+g.title+'»? Завдання залишаться.'))return;
+ try{
+  const res=await fetch('/api/team-game-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,gameId:id})});
+  if(!res.ok)throw Error((await res.json()).error||'Помилка');
+  await loadTeamGames();
+ }catch(e){alert(e.message)}
+}
+window.restartTeamById=id=>teamMenuAction('restart',id);
+window.deleteTeamById=id=>teamMenuAction('delete',id);
 
 async function openInlineTeamGame(id){
  await openTeamGame(id);
  currentGame=null;if(channel)supabase.removeChannel(channel);
  hide(menuCard);hide(createPanel);hide(gameCard);hide(loginCard);
 }
+
