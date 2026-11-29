@@ -42,7 +42,7 @@ export default async function handler(req,res){
     }else if(body.action==='spin'){
       stage('intro');const pool=config.punishments.filter(p=>!config.used.includes(p.id));
       if(!pool.length)throw Error('Немає невикористаних покарань.');
-      config.selected=pool[crypto.randomInt(pool.length)].id;config.used.push(config.selected);config.stage='punishment';
+      config.selected=pool[0].id;config.used.push(config.selected);config.stage='punishment';
     }else if(body.action==='question'){
       stage('punishment');config.stage='question';
     }else if(body.action==='score'){

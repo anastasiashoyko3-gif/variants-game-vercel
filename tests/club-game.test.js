@@ -32,7 +32,7 @@ test('host-only full six-round game persists, cannot double-score, restarts and 
   const seen=new Set();
   for(let round=0;round<6;round++){
    response=await call('spin');assert.equal(response.status,200);c=JSON.parse(response.data.game.word_config_json);
-   assert.ok(!seen.has(c.selected));seen.add(c.selected);
+   assert.equal(c.selected,round);assert.ok(!seen.has(c.selected));seen.add(c.selected);
    assert.equal((await call('spin')).status,400);
    assert.equal((await call('question')).status,200);
    const values=Object.fromEntries(players.map((p,i)=>[p.id,round===5?[2,2,8][i]:[90,110,180][i]]));
