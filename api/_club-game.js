@@ -47,6 +47,11 @@ export default async function handler(req,res){
       stage('punishment');config.stage='question';
     }else if(body.action==='score'){
       stage('question');if(Number(body.round)!==config.round)throw Error('Раунд уже змінився.');
+      if(config.round<5&&!String(config.questions[config.round].answer??'').trim()){
+        const answer=String(body.correctAnswer??'').trim();
+        if(!answer)throw Error('Введи правильну відповідь перед підрахунком балів.');
+        config.questions[config.round].answer=answer;
+      }
       const result=roundResult(config,body.values||{});config.history.push(result);config.stage='results';
     }else if(body.action==='next'){
       stage('results');if(Number(body.round)!==config.round)throw Error('Раунд уже змінився.');

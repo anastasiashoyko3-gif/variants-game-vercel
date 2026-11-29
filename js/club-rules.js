@@ -11,8 +11,8 @@ export function resetClub(config){return {...emptyClub(),questions:config.questi
 export function validateContent(config){
   if(config.questions?.length!==6||config.punishments?.length!==6)throw Error('Потрібно 6 питань і 6 покарань.');
   config.questions.forEach((q,i)=>{
-    if(!q.text?.trim()||(i<5&&!String(q.answer??'').trim()))throw Error(`Заповни питання та відповідь раунду ${i+1}.`);
-    if(i<5)numberValue(q.answer);
+    if(!q.text?.trim())throw Error(`Заповни питання раунду ${i+1}.`);
+    if(i<5&&String(q.answer??'').trim())numberValue(q.answer);
   });
   config.punishments.forEach((p,i)=>{if(!p.title?.trim()||!p.text?.trim())throw Error(`Заповни назву й опис покарання ${i+1}.`)});
 }
