@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHarness} from './harness.js';
 import {numberValue,roundResult,emptyClub,totals} from '../js/club-rules.js';
-const content={questions:Array.from({length:6},(_,i)=>({text:'Питання '+i,answer:i===5?'перший\nдругий':'100'})),punishments:Array.from({length:6},(_,i)=>({title:'Назва '+i,text:'Повний опис '+i}))};
+const content={questions:Array.from({length:6},(_,i)=>({text:'Питання '+i,answer:i===5?'':'100'})),punishments:Array.from({length:6},(_,i)=>({title:'Назва '+i,text:'Повний опис '+i}))};
 
 test('numeric ties, decimal commas, empty answers and manual final points',()=>{
  const c=emptyClub();c.questions=structuredClone(content.questions);c.players=[{id:'a'},{id:'b'},{id:'c'}];
