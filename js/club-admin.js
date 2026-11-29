@@ -4,7 +4,7 @@ let game=null,config=null,back=null,busy=false,editor=false,revealed=false,spinT
 const root=()=>document.getElementById('clubAdmin');
 export function configureClub(onBack){back=onBack;}
 async function request(body){
-  const res=await fetch('/api/club-game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const res=await fetch('/api/admin-db',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,clubAction:body.action})});
   const data=await res.json();if(!res.ok)throw Error(data.error||'Не вдалося зберегти гру');return data;
 }
 export async function createClubGame(title,source){return (await request({action:'create',title,source})).game;}

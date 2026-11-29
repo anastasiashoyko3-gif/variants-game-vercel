@@ -42,7 +42,7 @@ export async function createHarness({ legacySchema = false } = {}) {
   }
   const handlers = {};
   for (const name of ['team-game-admin', 'team-round1', 'team-play', 'team-live', 'team-restart', 'admin-db', 'game-db', 'club-game']) {
-    const mod = await load(new URL('../api/' + name + '.js', import.meta.url).href);
+    const mod = await load(new URL('../api/' + (name === 'club-game' ? '_club-game' : name) + '.js', import.meta.url).href);
     if (mod.status !== 'evaluated') await mod.evaluate();
     handlers[name] = mod.namespace.default;
   }

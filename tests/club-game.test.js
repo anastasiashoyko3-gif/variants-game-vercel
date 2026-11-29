@@ -5,7 +5,7 @@ import {numberValue,roundResult,emptyClub,totals} from '../js/club-rules.js';
 const content={questions:Array.from({length:6},(_,i)=>({text:'Питання '+i,answer:i===5?'перший\nдругий':'100'})),punishments:Array.from({length:6},(_,i)=>({title:'Назва '+i,text:'Повний опис '+i}))};
 
 test('numeric ties, decimal commas, empty answers and manual final points',()=>{
- const c=emptyClub();c.questions=content.questions;c.players=[{id:'a'},{id:'b'},{id:'c'}];
+ const c=emptyClub();c.questions=structuredClone(content.questions);c.players=[{id:'a'},{id:'b'},{id:'c'}];
  const result=roundResult(c,{a:'90',b:'110',c:'180'});
  assert.deepEqual(result.winners,['a','b']);assert.deepEqual(result.losers,['c']);
  assert.throws(()=>roundResult(c,{a:'',b:'0',c:'0'}));
@@ -22,6 +22,8 @@ test('host-only full six-round game persists, cannot double-score, restarts and 
   assert.equal((await h.call('club-game',{action:'create'},{public:true})).status,401);
   let response=await h.call('club-game',{action:'create',title:'Клуб'});
   assert.equal(response.status,200);const id=response.data.game.id;
+  assert.equal((await h.call('admin-db',{clubAction:'read',gameId:id})).status,200);
+  assert.equal((await h.call('admin-db',{clubAction:'read',gameId:id},{public:true})).status,401);
   const call=(action,extra={})=>h.call('club-game',{action,gameId:id,...extra});
   assert.equal((await call('save',{content})).status,200);
   await call('addPlayer',{name:'А'});await call('addPlayer',{name:'Б'});await call('addPlayer',{name:'В'});
