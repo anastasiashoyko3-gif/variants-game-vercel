@@ -5,7 +5,11 @@ const root=()=>document.getElementById('clubAdmin');
 export function configureClub(onBack){back=onBack;}
 async function request(body){
   const res=await fetch('/api/admin-db',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,clubAction:body.action})});
-  const data=await res.json();if(!res.ok)throw Error(data.error||'Не вдалося зберегти гру');return data;
+  const raw=await res.text();
+  let data;
+  try{data=JSON.parse(raw)}catch{throw Error('Сервер повернув некоректну відповідь (HTTP '+res.status+'). '+raw.slice(0,180))}
+  if(!res.ok)throw Error(data.error||'Не вдалося зберегти гру (HTTP '+res.status+').');
+  return data;
 }
 export async function createClubGame(title,source){return (await request({action:'create',title,source})).game;}
 export function closeClub(){clearTimeout(spinTimer);spinTimer=null;root().classList.add('hidden');document.body.classList.remove('clubPlaying');game=null;config=null;}
